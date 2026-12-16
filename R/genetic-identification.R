@@ -906,7 +906,7 @@ generate_final_run_assignment <- function(con) {
         "INDETERMINATE",
         shlk_chr16_genotype
       ),
-      tributary ==
+      tributary =
         ifelse(
           tributary == "Feather River Spring",
           "Feather River Lineage Spring",
