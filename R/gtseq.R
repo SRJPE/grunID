@@ -50,7 +50,7 @@ insert_gtseq_raw_results <- function(con, gtseq_data) {
                                      {insert_data$CV_Winter}, {insert_data$Tributary}, {insert_data$ButteFall},
                                      {insert_data$FRHfall}, {insert_data$FRHsp}, {insert_data$MillDeerFall},
                                      {insert_data$SanJoaquinFall}, {insert_data$ButteSp}, {insert_data$MillDeerSp},
-                                     {insert_data$ColemanLF}, {insert_data$SacWin}, {2025} )", .con =con)
+                                     {insert_data$ColemanLF}, {insert_data$SacWin}, {2027} )", .con =con)
 
   res <- map(1:length(insert_statements), function(i) {
     res <- DBI::dbSendQuery(con, insert_statements[i])
