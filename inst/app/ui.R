@@ -271,7 +271,7 @@ navbarPage(
              sidebarPanel(
                width = 3,
                selectInput("season_filter", "Season",
-                           available_years),
+                           available_years, selected = max(available_years)),
                selectInput("query_table_select", "Table",
                            choices = c("SHLK Run Assignment", "Assay Results", "Raw Assay Results",
                                        "Plate Runs", "Sample Archive Plates", "Final Run Assignment")),
