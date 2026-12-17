@@ -192,10 +192,14 @@ all_locations <- dplyr::tbl(con, "sample_location") |>
   dplyr::filter(!code %in% c("CONTROL", "TEST2", "TEST")) |>
   dplyr::pull(code)
 
+# seasons are based on water year, so events from October on belong to the next year's season
 available_years <- dplyr::tbl(con, "sample_event") |>
-  dplyr::mutate(year = lubridate::year(first_sample_date)) |>
-  dplyr::distinct(year) |>
+  dplyr::distinct(first_sample_date) |>
   dplyr::collect() |>
+  dplyr::filter(!is.na(first_sample_date)) |>
+  dplyr::mutate(year = lubridate::year(first_sample_date),
+                year = ifelse(lubridate::month(first_sample_date) >= 10, year + 1, year)) |>
+  dplyr::distinct(year) |>
   dplyr::arrange(year) |>
   dplyr::pull(year)
 

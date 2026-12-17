@@ -831,9 +831,11 @@ generate_final_run_assignment <- function(con) {
     mutate(shlk_run_designation = toupper(run_name)) |>
     select(-c(run_name, run_type_id)) |>
     # shlk run designations "UNKNOWN" refer to samples in progress; do not report these
-    filter(!shlk_run_designation %in% "UNKNOWN") |>
     mutate(
       final_run_designation = case_when(
+        # shlk run designations "UNKNOWN" were previously filtered out, but 
+        # are given a remove_case here
+        shlk_run_designation == "UNKNOWN" ~ "REMOVE_UNKNOWN SHERLOCK - IN PROGRESS",
         # catch specific versions of edge case 1
         is.na(gtseq_chr28_geno) &
           !is.na(pop_structure_id) &
@@ -915,14 +917,22 @@ generate_final_run_assignment <- function(con) {
     )
 
   # further edge cases
+  # rejects are inconclusive results OR samples missing both date and fork length,
+  # confirmed by Sean on teams Dec 16 2026
   rejects <- final_run_assignments |>
     filter(
       !final_run_designation %in%
-        c("FALL OR LATE FALL", "SPRING", "WINTER", "UNKNOWN"),
-      is.na(fork_length_mm) | is.na(datetime_collected)
+        c("FALL OR LATE FALL", "SPRING", "WINTER", "UNKNOWN") |
+      (is.na(fork_length_mm) & is.na(datetime_collected))
     ) |>
     left_join(run_types, by = c("field_run_type_id" = "id")) |>
-    mutate(field_run_type = toupper(run_name)) |>
+    mutate(field_run_type = toupper(run_name),
+      # conclusive results have no remove_case, so they are only here for missing data
+      remove_case = ifelse(
+        is.na(remove_case) & is.na(fork_length_mm) & is.na(datetime_collected),
+        "MISSING DATE AND FORK LENGTH",
+        remove_case
+      )) |>
     select(-c(field_run_type_id, run_name))
 
   keeps <- final_run_assignments |>
@@ -977,7 +987,7 @@ generate_final_run_assignment <- function(con) {
 
   cli::cli_bullets(paste0(
     nrow(rejects),
-    " sample IDs did not produce a conclusive result. See returned list element `diagnostic` and the remove_case column for more details."
+    " sample IDs did not produce a conclusive result or are missing date and fork length. See returned list element `diagnostic` and the remove_case column for more details."
   ))
   cli::cli_bullets(paste0(
     nrow(keeps),
