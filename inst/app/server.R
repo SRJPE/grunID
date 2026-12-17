@@ -363,13 +363,48 @@ ORDER BY gri.sample_id;
                            "
                          },
                          "Assay Results" = {
-                           "SELECT * FROM assay_result;"
+                           "
+                           SELECT r.*
+FROM assay_result r
+LEFT JOIN sample s ON r.sample_id = s.id
+WHERE s.season = {season_filter}
+  -- controls are shared across seasons, so keep those on plates with samples from this season
+  OR (r.sample_id ~ 'EBK|NTC|DNA|CONTROL'
+      AND r.plate_run_id IN (
+        SELECT r2.plate_run_id
+        FROM assay_result r2
+        JOIN sample s2 ON r2.sample_id = s2.id
+        WHERE s2.season = {season_filter}
+      ));
+                           "
                          },
                          "Raw Assay Results" = {
-                           "SELECT * FROM raw_assay_result;"
+                           "
+                           SELECT r.*
+FROM raw_assay_result r
+LEFT JOIN sample s ON r.sample_id = s.id
+WHERE s.season = {season_filter}
+  -- controls are shared across seasons, so keep those on plates with samples from this season
+  OR (r.sample_id ~ 'EBK|NTC|DNA|CONTROL'
+      AND r.plate_run_id IN (
+        SELECT r2.plate_run_id
+        FROM raw_assay_result r2
+        JOIN sample s2 ON r2.sample_id = s2.id
+        WHERE s2.season = {season_filter}
+      ));
+                           "
                          },
                          "Plate Runs" = {
-                           "SELECT * FROM plate_run;"
+                           "
+                           SELECT pr.*
+FROM plate_run pr
+WHERE pr.id IN (
+  SELECT ar.plate_run_id
+  FROM assay_result ar
+  JOIN sample s ON ar.sample_id = s.id
+  WHERE s.season = {season_filter}
+);
+                           "
                          },
                          "Sample Archive Plates" = {
                            "select sample_id, sample_archive_plates.arc_plate_id from sample_archive_plates join sample s on s.id = sample_archive_plates.sample_id where s.season = {season_filter};"
@@ -391,11 +426,6 @@ ORDER BY gri.sample_id;
       stmt <- glue::glue_sql(sql_statement, .con = con)
       data <- DBI::dbGetQuery(con, stmt)
 
-    } else if (input$query_table_select == "Sample Archive Plates") {
-      season_filter <- as.numeric(input$season_filter) - 2000
-      stmt <- glue::glue_sql(sql_statement, .con = con)
-      data <- DBI::dbGetQuery(con, stmt)
-
     } else if (input$query_table_select == "Final Run Assignment") {
       data <- generate_final_run_assignment(con)$results |>
         mutate(event_number = substr(sample_id, 7, 7),
@@ -404,7 +434,8 @@ ORDER BY gri.sample_id;
         select(-c(event_number, season))
 
     } else {
-      # For tables that don't need filters
+      # For tables that only need the season filter
+      season_filter <- as.numeric(input$season_filter) - 2000
       stmt <- glue::glue_sql(sql_statement, .con = con)
       data <- DBI::dbGetQuery(con, stmt)
     }
